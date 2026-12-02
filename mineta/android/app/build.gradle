@@ -1,0 +1,50 @@
+// Native code (libmain.so, libSDL3.so) is built with Zig: android/build_native.sh
+// Gradle only compiles SDL's Java side and packs the .so files into the APK.
+plugins {
+    id 'com.android.application'
+}
+
+// Release signing: the key and its password live outside the repository. Without
+// the file the release APK comes out unsigned; debug builds are unaffected.
+def signingProps = new Properties()
+def signingFile = new File(System.getProperty("user.home"), ".config/mineta/signing/keystore.properties")
+if (signingFile.exists()) {
+    signingFile.withInputStream { signingProps.load(it) }
+}
+
+android {
+    namespace = "org.libsdl.app"   // the package of SDL's Java classes
+    compileSdkVersion 35
+    defaultConfig {
+        applicationId "app.mineta"
+        minSdkVersion 24
+        targetSdkVersion 35
+        versionCode 1
+        versionName "0.1"
+    }
+    signingConfigs {
+        if (signingFile.exists()) {
+            release {
+                storeFile file(signingProps['storeFile'])
+                storePassword signingProps['storePassword']
+                keyAlias signingProps['keyAlias']
+                keyPassword signingProps['keyPassword']
+            }
+        }
+    }
+    buildTypes {
+        release {
+            if (signingFile.exists()) {
+                signingConfig signingConfigs.release
+            }
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+        }
+    }
+    sourceSets.main {
+        jniLibs.srcDir 'libs'
+    }
+    lint {
+        abortOnError = false
+    }
+}

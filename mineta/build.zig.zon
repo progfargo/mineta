@@ -1,0 +1,28 @@
+.{
+    .name = .mineta,
+    .version = "0.0.0",
+    .fingerprint = 0x7589ccdca6b31d96,
+    .minimum_zig_version = "0.17.1",
+    .dependencies = .{
+        .lvgl = .{
+            .url = "https://github.com/lvgl/lvgl/archive/refs/tags/v9.6.0.tar.gz",
+            .hash = "N-V-__8AAEV6mgvY3hT-LmCZsLpBhxSxreIJQ6gb0JVt4I6q",
+        },
+        .sdl = .{
+            .url = "https://github.com/allyourcodebase/SDL/archive/c487899ddf4fb116e090b6c03d1acf190190124c.tar.gz",
+            .hash = "sdl-1.0.12+3.4.18-i4QD0RgPqgDRMeF4ALfge3F7OdExzop5V1Qer82VQuOm",
+        },
+        .sqlite = .{
+            .url = "https://www.sqlite.org/2026/sqlite-amalgamation-3540100.zip",
+            .hash = "N-V-__8AAETTsABEodUZZFAyfdAm9hEyqBXuLw9pRSO0vFh9",
+        },
+    },
+    .paths = .{
+        "build.zig",
+        "build.zig.zon",
+        "src",
+        // For example...
+        //"LICENSE",
+        //"README.md",
+    },
+}
