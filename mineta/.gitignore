@@ -1,5 +1,0 @@
-# Zig build output and cache
-.zig-cache/
-zig-out/
-# Dependencies from build.zig.zon (zig build fetches them again)
-zig-pkg/

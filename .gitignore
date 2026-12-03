@@ -3,3 +3,16 @@
 
 # The backup program: local paths, not part of the app
 backup/
+
+# Zig build output and cache
+mineta/.zig-cache/
+mineta/zig-out/
+# Dependencies from build.zig.zon (zig build fetches them again)
+mineta/zig-pkg/
+
+# Gradle output and the local SDK path
+mineta/android/.gradle/
+mineta/android/build/
+mineta/android/app/build/
+mineta/android/app/libs/
+mineta/android/local.properties
