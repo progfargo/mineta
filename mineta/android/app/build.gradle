@@ -47,4 +47,9 @@ android {
     lint {
         abortOnError = false
     }
+    applicationVariants.configureEach { variant ->
+        variant.outputs.configureEach {
+            outputFileName = "mineta-${variant.versionName}${variant.buildType.name == 'release' ? '' : '-debug'}.apk"
+        }
+    }
 }

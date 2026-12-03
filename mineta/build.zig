@@ -182,6 +182,9 @@ pub fn build(b: *std.Build) void {
         },
     });
 
+    // The version shown in the app is versionName here, the one place it is set
+    ui_module.addAnonymousImport("app_gradle", .{ .root_source_file = b.path("android/app/build.gradle") });
+
     ui_module.addAnonymousImport("font_regular", .{ .root_source_file = b.path("assets/Montserrat-Regular.ttf") });
     ui_module.addAnonymousImport("font_semibold", .{ .root_source_file = b.path("assets/Montserrat-SemiBold.ttf") });
     // Icons: LVGL's LV_SYMBOL_* codes are Font Awesome's
@@ -313,3 +316,4 @@ fn findLvglSources(b: *std.Build, src_dir_path: []const u8) []const []const u8 {
     }
     return list.items;
 }
+

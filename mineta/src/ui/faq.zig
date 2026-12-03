@@ -1,7 +1,18 @@
 //! FAQ: the web app's answers that still hold on the phone. Installing,
 //! updating, the account and the price went with the website.
 
+const std = @import("std");
+const lv = @import("lvgl");
 const kit = @import("kit.zig");
+
+/// versionName "<x>" in android/app/build.gradle, read when compiling.
+const version = blk: {
+    const gradle = @embedFile("app_gradle");
+    const key = "versionName \"";
+    const start = (std.mem.indexOf(u8, gradle, key) orelse @compileError("no versionName in build.gradle")) + key.len;
+    const end = std.mem.indexOfScalarPos(u8, gradle, start, '"') orelse @compileError("versionName is not closed");
+    break :blk gradle[start..end];
+};
 
 const Entry = struct { question: [*:0]const u8, answer: []const [*:0]const u8 };
 
@@ -51,4 +62,7 @@ pub fn render() void {
         _ = kit.bold(c, e.question);
         for (e.answer) |p| _ = kit.label(c, p);
     }
+    // The web app's footer
+    const f = kit.muted(kit.page(), "\u{a9} 2026 ionova.net \u{b7} ver " ++ version ++ " \u{b7} Claude power, human intent");
+    lv.lv_obj_set_style_text_align(f, lv.LV_TEXT_ALIGN_CENTER, 0);
 }

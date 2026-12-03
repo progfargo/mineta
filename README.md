@@ -1,7 +1,8 @@
 # mineta
 
 An Android app for taxi drivers. It tells you where to wait for the next call,
-and where passengers are likely to set off at this hour.
+and where passengers are likely to set off at this hour. Made by
+[ionova.net](https://ionova.net).
 
 <p>
   <img src="docs/hotspots.png" width="300" alt="Hotspots: where passengers are likely to set off at this hour">
@@ -92,18 +93,17 @@ around a point and kept for 30 days; map tiles load as you move the map.
 
 ## Installing
 
-mineta is not on Google Play yet. To try it, build the APK from source (below)
-and install it on the phone yourself. It needs Android 7.0 or later on a
-64-bit ARM phone (arm64-v8a), which covers almost every phone sold in recent
-years.
+mineta is not on Google Play yet. Until it is, install it from the APK. It
+needs Android 7.0 or later on a 64-bit ARM phone (arm64-v8a), which covers
+almost every phone sold in recent years.
 
-- **With a USB cable:** turn on *Developer options* and *USB debugging* on the
-  phone, connect it, then run
-  `adb install -r mineta/android/app/build/outputs/apk/debug/app-debug.apk`.
-- **Without a computer at hand:** copy `app-debug.apk` to the phone (a cable,
-  a cloud drive or a message to yourself) and open it there. Android asks to
-  allow installing apps from that source (*Install unknown apps*) the first
-  time.
+1. On the phone, open the **Releases** page of this repository and download
+   the latest `mineta-<version>.apk` (for example `mineta-0.1.apk`).
+2. Open the downloaded file. Android asks to allow installing apps from that
+   source (*Install unknown apps*) the first time.
+
+**Updates:** install the newer APK over the old one; your saved points are
+kept.
 
 On the first start the app asks for the location permission: the map shows
 where you are and the city is looked up from it. It needs an internet
@@ -118,11 +118,13 @@ LVGL, SDL3 and SQLite are fetched and built by the Zig build system.
 ```sh
 cd mineta
 android/build_native.sh               # libmain.so and libSDL3.so for arm64-v8a
-cd android && ./gradlew assembleDebug # app/build/outputs/apk/debug/app-debug.apk
+cd android && ./gradlew assembleDebug # app/build/outputs/apk/debug/mineta-<version>-debug.apk
 ```
 
-`android/local.properties` holds the SDK path (`sdk.dir=...`). Release builds
-are signed when `~/.config/mineta/signing/keystore.properties` exists.
+`android/local.properties` holds the SDK path (`sdk.dir=...`).
+`./gradlew assembleRelease` writes `app/build/outputs/apk/release/mineta-<version>.apk`,
+signed when `~/.config/mineta/signing/keystore.properties` exists. The version
+is `versionName` in `android/app/build.gradle`; the app shows it under the FAQ.
 
 ## Tests
 
@@ -133,6 +135,15 @@ zig build uitest   # headless UI test on the desktop, with a fake network
 ```
 
 `MINETA_SHOT=<folder> zig build uitest` also saves screenshots.
+
+## License
+
+Copyright © 2026 [ionova.net](https://ionova.net). All rights reserved.
+
+The source code is published for reference; it is not released under an
+open source license. The APK on the Releases page
+is free to install and use. The bundled fonts keep their own licenses: see
+`mineta/assets/Montserrat-OFL.txt` and `mineta/assets/FontAwesome-LICENSE.txt`.
 
 Built with [Claude Code](https://claude.com/claude-code). I defined the
 features and requirements, chose the tools (Zig, LVGL, SDL3, SQLite),
