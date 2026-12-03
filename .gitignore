@@ -1,8 +1,9 @@
 # Claude Code's local settings
 .claude/
 
-# The backup program: local paths, not part of the app
+# The backup program and its list: local, not part of the app
 backup/
+.backupignore
 
 # Zig build output and cache
 mineta/.zig-cache/
