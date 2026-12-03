@@ -53,6 +53,10 @@ phone.
   interface, [SDL3](https://libsdl.org) for the window and input,
   [SQLite](https://sqlite.org) for storage, and a small Java layer for
   Android's network, location and share sheet.
+- Zig reads C headers directly, so LVGL, SDL3 and SQLite (long-lived, proven
+  C libraries) are used as they are, with no hand-written bindings or wrapper layer in
+  between. The Zig build compiles them from source; a few hundred lines of C
+  cover what Zig cannot reach directly, such as LVGL's animation structs.
 - Map data from [OpenStreetMap](https://www.openstreetmap.org), fetched by the
   phone from public [Overpass API](https://overpass-api.de) servers: places in
   ten categories, buildings, islands no road reaches (left out), and roads for
