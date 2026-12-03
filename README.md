@@ -1,0 +1,111 @@
+# mineta
+
+An Android app for taxi drivers. It tells you where to wait for the next call,
+and where passengers are likely to set off at this hour.
+
+<p>
+  <img src="docs/hotspots.png" width="300" alt="Hotspots: where passengers are likely to set off at this hour">
+  <img src="docs/waiting-spots.png" width="300" alt="Three waiting spots near a tapped point, with the way to park">
+</p>
+
+## What it does
+
+1. **Suggests the best waiting spots.** Tap a point on the map and mineta
+   finds up to three spots nearby that are quickest to leave in any direction,
+   and tells you which way to park. Dispatch systems usually give a call to the
+   driver with the shortest pickup time, so a spot you can leave quickly
+   improves your chances of the next one. A spot opens the route in Google Maps.
+2. **Predicts where the fares come from.** The map is painted by how likely a
+   passenger is at the current hour: restaurants and bars at night, offices
+   when they empty in the evening, stations and piers through the day,
+   densely built quarters in the morning. A score line shows the value where
+   you stand or at the point you tapped.
+3. **Keeps your own experience.** Save the corners that pay off under
+   Favorites. Each saved point shows how far it is and the hours it is busy,
+   and the ones worth driving to now come first.
+
+## Who it is for
+
+Any taxi driver, but above all drivers who are new to the job or to the city:
+the knowledge of where to wait and when, which an experienced driver carries in
+their head, is on the screen from the first day, and Favorites lets them build
+up their own.
+
+## How to use it
+
+- Open the app: the map shows the density at this hour. The first time in a
+  city, its data is downloaded; the app says so and the map fills in when it
+  is ready.
+- Tap a point where you want to work, then the **car** button: three waiting
+  spots appear, the best one blue. Tap a spot, then **Return immediately** or
+  **Return listening for calls** (avoids motorways) to drive there with Google Maps.
+- Tap the **+** button to save the tapped point under Favorites. The **eye**
+  button shows your saved points on the map; the **cloud** button shows the
+  rain radar.
+- **API Log** lists what the app downloaded and any errors from the servers.
+
+There is no account and no server: everything is computed and stored on the
+phone.
+
+## Tools and data
+
+- [Zig](https://ziglang.org) 0.17.1, [LVGL](https://lvgl.io) for the user
+  interface, [SDL3](https://libsdl.org) for the window and input,
+  [SQLite](https://sqlite.org) for storage, and a small Java layer for
+  Android's network, location and share sheet.
+- Map data from [OpenStreetMap](https://www.openstreetmap.org), fetched by the
+  phone from public [Overpass API](https://overpass-api.de) servers: places in
+  ten categories, buildings, islands no road reaches (left out), and roads for
+  the waiting-spot search. Map tiles from OpenStreetMap, rain radar from
+  [RainViewer](https://www.rainviewer.com).
+- A city is downloaded once and again a year later; road data is kept for 30
+  days. The model has no traffic, dispatch or competition data. The clock is
+  read in Istanbul time (UTC+3).
+
+## Installing
+
+mineta is not on Google Play yet. To try it, build the APK from source (below)
+and install it on the phone yourself. It needs Android 7.0 or later on a
+64-bit ARM phone (arm64-v8a), which covers almost every phone sold in recent
+years.
+
+- **With a USB cable:** turn on *Developer options* and *USB debugging* on the
+  phone, connect it, then run
+  `adb install -r mineta/android/app/build/outputs/apk/debug/app-debug.apk`.
+- **Without a computer at hand:** copy `app-debug.apk` to the phone (a cable,
+  a cloud drive or a message to yourself) and open it there. Android asks to
+  allow installing apps from that source (*Install unknown apps*) the first
+  time.
+
+On the first start the app asks for the location permission: the map shows
+where you are and the city is looked up from it. It needs an internet
+connection to download a city's data, the road data for a search and the map
+tiles.
+
+## Building
+
+Requirements: Zig 0.17.1, the Android SDK with NDK 28.2.13676358, and JDK 17.
+LVGL, SDL3 and SQLite are fetched and built by the Zig build system.
+
+```sh
+cd mineta
+android/build_native.sh               # libmain.so and libSDL3.so for arm64-v8a
+cd android && ./gradlew assembleDebug # app/build/outputs/apk/debug/app-debug.apk
+```
+
+`android/local.properties` holds the SDK path (`sdk.dir=...`). Release builds
+are signed when `~/.config/mineta/signing/keystore.properties` exists.
+
+## Tests
+
+```sh
+cd mineta
+zig build test     # unit tests
+zig build uitest   # headless UI test on the desktop, with a fake network
+```
+
+`MINETA_SHOT=<folder> zig build uitest` also saves screenshots.
+
+Built with [Claude Code](https://claude.com/claude-code). I defined the
+features and requirements, chose the tools (Zig, LVGL, SDL3, SQLite),
+reviewed the results and tested the app; Claude wrote most of the code.

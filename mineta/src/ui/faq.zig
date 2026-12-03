@@ -9,14 +9,14 @@ const entries = [_]Entry{
     .{
         .question = "What is a location?",
         .answer = &.{
-            "A location is a spot you save — a corner where you know you can usually find work, such as a taxi rank, a busy street, a hotel or a station. You save the point you are standing on: press the + button on the map and give it a name. That is how a place that has paid you gets recorded.",
-            "Mineta keeps your locations on the phone, shows them on the map as pins and lists them under Favorites by straight-line distance, nearest first. When a fare drops you off in a distant part of the city, you can see at a glance which of your spots is closest and head there.",
+            "A location is a spot you save — a corner where you know you can usually find work, such as a taxi rank, a busy street, a hotel or a station. Tap the spot on the map, press the + button and give it a name. That is how a place that has paid you gets recorded.",
+            "Mineta keeps your locations on the phone and lists them under Favorites: the ones worth driving to at this hour first, then the rest, each group nearest first by straight-line distance. The eye button shows them on the map as pins. When a fare drops you off in a distant part of the city, you can see at a glance which of your spots is closest and head there.",
         },
     },
     .{
         .question = "What is the best waiting spot?",
         .answer = &.{
-            "Mineta can mark up to three points near you that are easy to leave in any direction. Press the taxi button on the map to have them worked out around where you are standing, or tap a point on the map first and they are worked out around that point instead. The best one is blue and the other two green; the arrow shows which way to park, and the page you land on says the same thing in words.",
+            "Mineta can mark up to three points that are easy to leave in any direction. Tap a point on the map, then press the car button: the spots are worked out around that point. The best one is blue and the other two green; the arrow shows which way to park. Tap a spot and the page you land on says the same thing in words.",
             "Dispatch systems usually give a job to the driver with the shortest estimated pickup time, so a spot you can leave quickly improves your chances of the next call. Two things Mineta does not know: how many other taxis are waiting on the same ground, and what the traffic is doing at this moment. Where cars are thick on the ground the call may still go to somebody else, however good the spot is.",
         },
     },
@@ -30,7 +30,7 @@ const entries = [_]Entry{
     .{
         .question = "How is the density estimated?",
         .answer = &.{
-            "Mineta counts the places people come out of — restaurants, bars, cafés, shops, offices — as OpenStreetMap records them, and weighs each one by the hour and by when it closes.",
+            "Mineta counts the places people come out of — restaurants, bars, cafés, nightclubs, offices, hotels, shopping malls, sights, rail stations and ferry piers — as OpenStreetMap records them, and weighs each one by the hour and by when it closes.",
             "It also counts the buildings, homes and workplaces alike, by their floor area: footprint times the number of floors, one floor where OpenStreetMap does not say. A densely built quarter is read as a densely populated one. The buildings weigh most in the morning, when people set off, less through the afternoon and evening, and not at all from two to four at night.",
             "The estimate carries no traffic data, no dispatch data and no record of what actually happened today. It is a model of where people are likely to be leaving from at this hour, to be read alongside your own experience of the city.",
         },
@@ -38,8 +38,8 @@ const entries = [_]Entry{
     .{
         .question = "Why do my saved points show hours?",
         .answer = &.{
-            "Under a saved point Mineta shows the stretch of the day the ground around it is worth driving to, in brackets. It is worked out from the places near that point and the hours they keep — not from anything you typed in. A star at the end of the row means that stretch includes the hour you are reading it in.",
-            "The hours come from the same model as the colours on the map, so a point beside a row of restaurants reads late in the evening and a point among office buildings reads at going-home time. A point with nothing open around it at any hour shows no hours at all.",
+            "Under a saved point Mineta shows the stretch of the day the ground around it is worth driving to, in brackets. It is worked out from the places and buildings near that point and the hours they keep — not from anything you typed in. A star at the end of the row means that stretch includes the hour you are reading it in.",
+            "The hours come from the same model as the colours on the map, so a point beside a row of restaurants reads late in the evening, a point among offices reads at going-home time and a point among blocks of flats with little else around reads in the morning. A point with nothing around it shows no hours at all.",
         },
     },
 };
