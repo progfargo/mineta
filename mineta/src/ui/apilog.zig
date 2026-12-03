@@ -20,9 +20,10 @@ pub fn log(kind: net.LogKind, source: []const u8, message: []const u8) void {
     ui.db.apiLogAdd(@divFloor(dbm.now(), 60), @tagName(kind), source, message) catch return;
 }
 
-/// "02.12 23:58" in Istanbul time (UTC+3), as the rest of the app reads the clock.
+/// "02.12 23:58" on the phone's clock, as the rest of the app reads it.
 fn stamp(a: kit.Allocator, minute: i64) [*:0]const u8 {
-    const t: u64 = @intCast(minute * 60 + 3 * 3600);
+    const utc = minute * 60;
+    const t: u64 = @intCast(utc + kit.utcOffset(utc));
     const es = std.time.epoch.EpochSeconds{ .secs = t };
     const day = es.getEpochDay().calculateYearDay();
     const md = day.calculateMonthDay();

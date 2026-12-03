@@ -159,6 +159,30 @@ pub fn pageArena() Allocator {
     return arenas[active].allocator();
 }
 
+const Tm = extern struct {
+    sec: c_int,
+    min: c_int,
+    hour: c_int,
+    mday: c_int,
+    mon: c_int,
+    year: c_int,
+    wday: c_int,
+    yday: c_int,
+    isdst: c_int,
+    gmtoff: c_long,
+    zone: ?[*:0]const u8,
+};
+extern fn localtime_r(t: *const c_long, out: *Tm) ?*Tm;
+
+/// How far the phone's clock is ahead of UTC at Unix time t, in seconds:
+/// its time zone, summer time included. 0 if the C library cannot tell.
+pub fn utcOffset(t: i64) i64 {
+    const ct: c_long = @intCast(t);
+    var tm: Tm = undefined;
+    _ = localtime_r(&ct, &tm) orelse return 0;
+    return tm.gmtoff;
+}
+
 pub fn zfmt(a: Allocator, comptime fmt: []const u8, args: anytype) [*:0]const u8 {
     return (a.printSentinel(fmt, args, 0) catch return "").ptr;
 }

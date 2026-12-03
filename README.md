@@ -47,6 +47,30 @@ up their own.
 There is no account and no server: everything is computed and stored on the
 phone.
 
+## The first start in a new region
+
+mineta is not tied to one city: it works wherever OpenStreetMap has data. The
+first time it is opened in a region, it looks up the province around you and
+prepares that province's data on the phone, from public Overpass servers:
+
+1. **The province:** its name and borders.
+2. **Islands no road reaches**, so that no waiting spot is suggested on them.
+3. **Places in ten categories:** offices, rail stations, ferry piers, hotels,
+   sights, shopping malls, nightclubs, restaurants, bars and cafés, one request
+   every 10 seconds. The density map appears when these are in, usually within
+   a few minutes.
+4. **Buildings**, tile by tile, 10 seconds apart. Each tile is drawn as soon as
+   it arrives; a large province such as Istanbul takes about 200 tiles, so half
+   an hour or more. If the app is closed midway, it goes on from the next tile.
+
+So expect to wait a little on the first start: the map fills in step by step.
+Meanwhile the status bar says the province is being prepared, and each step
+shows under **API Log**. The public Overpass
+servers are sometimes busy; the app then waits and tries again by itself.
+After that, the data is kept on the phone and fetched again a year later.
+Road data for the waiting-spot search is fetched the first time you search
+around a point and kept for 30 days; map tiles load as you move the map.
+
 ## Tools and data
 
 - [Zig](https://ziglang.org) 0.17.1, [LVGL](https://lvgl.io) for the user
@@ -63,8 +87,8 @@ phone.
   the waiting-spot search. Map tiles from OpenStreetMap, rain radar from
   [RainViewer](https://www.rainviewer.com).
 - A city is downloaded once and again a year later; road data is kept for 30
-  days. The model has no traffic, dispatch or competition data. The clock is
-  read in Istanbul time (UTC+3).
+  days. The model has no traffic, dispatch or competition data. The hours are
+  read on the phone's own clock and time zone.
 
 ## Installing
 

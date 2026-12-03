@@ -353,7 +353,8 @@ var heat_acc: []f64 = &.{};
 pub var test_hour: ?i64 = null;
 
 pub fn currentHour() i64 {
-    return test_hour orelse poi.currentHour(dbm.now());
+    const t = dbm.now();
+    return test_hour orelse poi.currentHour(t, kit.utcOffset(t));
 }
 
 /// A city's places were stored: paint again.

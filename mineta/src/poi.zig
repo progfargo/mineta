@@ -48,10 +48,10 @@ pub fn categoryIndex(name: []const u8) ?usize {
     return null;
 }
 
-/// The hour the score is read at, 0-23, on Istanbul's clock (UTC+3 all year
-/// since 2016). Not the phone's zone: the server read the city's clock too.
-pub fn currentHour(t: i64) i64 {
-    return @mod(@divFloor(t + 3 * 3600, 3600), 24);
+/// The hour the score is read at, 0-23: t in Unix seconds, read on a clock
+/// utc_offset_s seconds ahead of UTC (the phone's).
+pub fn currentHour(t: i64, utc_offset_s: i64) i64 {
+    return @mod(@divFloor(t + utc_offset_s, 3600), 24);
 }
 
 // ---------------------------------------------------------------------------
