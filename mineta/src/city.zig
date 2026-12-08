@@ -249,7 +249,15 @@ fn fail(what: []const u8, now_ms: u32) void {
 
 /// One step of the work; called a few times a second.
 pub fn tick(now_ms: u32) void {
-    if (phase == .idle) return;
+    if (phase == .idle) {
+        // After a failure the build starts again by itself once the pause is
+        // over; otherwise only a new position (Hotspots) would start it.
+        if (failed_at_ms != null and !paused(now_ms)) {
+            failed_at_ms = null;
+            kick(now_ms);
+        }
+        return;
+    }
     if (task.busy()) {
         if (task.finished()) afterParse(now_ms);
         return;
