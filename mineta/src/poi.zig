@@ -559,6 +559,13 @@ pub fn categoryQuery(a: Allocator, cat: Category, b: dbm.Box) ![]const u8 {
 
 /// The cache key of anything fetched once per city area; keyed on the query
 /// so a changed category or area does not reuse the old answer.
+/// Whether an Overpass answer carries a remark: Overpass adds one when a
+/// query stopped midway (timed out, ran out of memory), and the elements
+/// are then only part of the answer.
+pub fn hasRemark(body: []const u8) bool {
+    return std.mem.indexOf(u8, body, "\"remark\"") != null;
+}
+
 pub fn boxCacheId(a: Allocator, name: []const u8, b: dbm.Box) ![]const u8 {
     return std.fmt.allocPrint(a, "{s}_{d:.4}_{d:.4}_{d:.4}_{d:.4}", .{ name, b.south, b.west, b.north, b.east });
 }
@@ -983,4 +990,15 @@ test "residents: morning peak, nothing at night, floor area by levels" {
     // About (1 + 3) × 100 m² × 0.75 of floor.
     try testing.expectApproxEqRel(4 * 100 * footprint_share / floor_area_unit, cells[0].weight, 0.05);
     try testing.expectEqual(residentsWeight(8) * cells[0].weight, weightOf(cells[0], 8));
+}
+
+test "hasRemark: a stopped query is partial" {
+    const partial =
+        \\{"version":0.6,"elements":[],"remark":"runtime error: Query timed out in \"query\" at line 1 after 181 seconds."}
+    ;
+    const whole =
+        \\{"version":0.6,"elements":[{"type":"way","id":1}]}
+    ;
+    try std.testing.expect(hasRemark(partial));
+    try std.testing.expect(!hasRemark(whole));
 }

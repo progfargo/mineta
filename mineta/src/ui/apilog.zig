@@ -39,6 +39,11 @@ pub fn render() void {
         _ = kit.muted(kit.page(), empty_text);
         return;
     }
+    // Delete all, small and at the top right
+    const bar = kit.box(kit.page(), lv.LV_FLEX_FLOW_ROW);
+    lv.lv_obj_set_flex_align(bar, lv.LV_FLEX_ALIGN_END, lv.LV_FLEX_ALIGN_CENTER, lv.LV_FLEX_ALIGN_CENTER);
+    _ = kit.outlineButton(bar, "Delete all", onDeleteAll, null, true);
+
     const pages = @divFloor(total + per_page - 1, per_page);
     page_no = std.math.clamp(page_no, 0, pages - 1);
     const rows = ui.db.apiLogPage(a, per_page, page_no * per_page) catch return kit.dbError();
@@ -73,6 +78,17 @@ pub fn render() void {
         const older = kit.outlineButton(row, "Older", onOlder, null, false);
         if (page_no + 1 >= pages) lv.lv_obj_add_state(older, lv.LV_STATE_DISABLED);
     }
+}
+
+fn onDeleteAll(_: ?*lv.lv_event_t) callconv(.c) void {
+    kit.confirm("Do you really want to delete every log line?", "This cannot be undone.", onDeleteAllYes);
+}
+
+fn onDeleteAllYes(e: ?*lv.lv_event_t) callconv(.c) void {
+    kit.closeConfirm(e);
+    ui.db.apiLogClear() catch return kit.dbError();
+    page_no = 0;
+    ui.refreshLater();
 }
 
 fn onNewer(_: ?*lv.lv_event_t) callconv(.c) void {

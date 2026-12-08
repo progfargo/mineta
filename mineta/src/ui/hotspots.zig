@@ -241,11 +241,14 @@ fn onBest() void {
 
     const key = spot.tileKey(a, p.lat, p.lng) catch return finish(road_failed);
     if (ui.map_db.roadGet(a, key) catch null) |c| {
-        if (dbm.now() - c.fetch_time < spot.cache_max_age_s) {
+        // A stored server error page is not road data: asked for again
+        if (!isOverpassAnswer(c.data)) {
+            ui.map_db.roadDelete(key) catch {};
+        } else if (dbm.now() - c.fetch_time < spot.cache_max_age_s) {
             net.info(road_source, "Road data {s} taken from the phone", .{key});
             return startSearch(c.data);
         }
-        search_stale = c.data;
+        if (isOverpassAnswer(c.data)) search_stale = c.data;
     }
     const q = spot.roadQuery(a, p.lat, p.lng) catch return finish(road_failed);
     const body = poi.formBody(a, q) catch return finish(road_failed);
@@ -256,6 +259,12 @@ fn onBest() void {
 }
 
 const road_source = "road data";
+
+/// Whether a body is a whole Overpass answer: an error page has no elements,
+/// and one that stopped midway carries a remark.
+fn isOverpassAnswer(body: []const u8) bool {
+    return std.mem.indexOf(u8, body, "\"elements\"") != null and !poi.hasRemark(body);
+}
 
 fn busy() bool {
     return road_pending or search_task.busy();
@@ -274,10 +283,14 @@ fn onPoll(_: ?*lv.lv_timer_t) callconv(.c) void {
         if (st == .done and st.done == 200) {
             const body = net.take(.road, a) catch "";
             if (body.len > 0) {
-                data = body;
                 const key = spot.tileKey(a, search_lat, search_lng) catch "";
-                ui.map_db.roadPut(key, dbm.now(), body) catch {};
-                net.info(road_source, "Road data {s} downloaded, kept for 30 days", .{key});
+                // Used and kept only when whole: not an error page sent as
+                // HTTP 200, not an answer that stopped midway
+                if (isOverpassAnswer(body)) {
+                    data = body;
+                    ui.map_db.roadPut(key, dbm.now(), body) catch {};
+                    net.info(road_source, "Road data {s} downloaded, kept for 30 days", .{key});
+                } else net.reportAnswer(.road, null, body);
             }
         }
         net.clear(.road);

@@ -24,6 +24,9 @@ const Allocator = std.mem.Allocator;
 const refresh_after_s = 365 * 24 * 3600;
 /// A category answer is good for a day.
 const cache_max_age_s = 24 * 3600;
+/// The islands (and the roads that reach them) are kept as long as the city's
+/// data: a buildings download that runs over days does not ask for them again.
+const island_max_age_s = refresh_after_s;
 /// What the phone waits for one Overpass answer.
 const client_timeout_ms = 200_000;
 /// Between two category requests to the same public servers.
@@ -78,6 +81,8 @@ var parse_failed = false;
 /// Why the worker could not read the answer.
 var parse_error: ?anyerror = null;
 var parse_data: []const u8 = "";
+/// parse_data came from poiCache, not from a server.
+var parse_from_cache = false;
 
 /// Called after a city's places have been stored (the map repaints).
 pub var on_built: ?*const fn () void = null;
@@ -125,7 +130,7 @@ pub fn discover(lat: f64, lng: f64, now_ms: u32) void {
 /// dropped first, as the server did before a job.
 pub fn kick(now_ms: u32) void {
     if (phase != .idle or paused(now_ms)) return;
-    map_db.poiCacheClear(dbm.now() - cache_max_age_s) catch {};
+    map_db.poiCacheClear(dbm.now() - cache_max_age_s, dbm.now() - island_max_age_s) catch {};
     var arena = std.heap.ArenaAllocator.init(std.heap.page_allocator);
     defer arena.deinit();
     const due = db.cityNextToBuild(arena.allocator(), dbm.now() - refresh_after_s) catch return;
@@ -165,9 +170,11 @@ fn startStep(p: Phase, now_ms: u32) void {
     defer tmp.deinit();
     const hit = map_db.poiCacheGet(tmp.allocator(), id) catch null;
     if (hit) |c| {
-        if (c.fetch_time >= dbm.now() - cache_max_age_s) {
-            net.info(source, "{s}: {s} taken from the phone (fetched in the last 24 hours)", .{ city_name, stepName() });
+        const max_age_s: i64 = if (p == .islands or p == .links) island_max_age_s else cache_max_age_s;
+        if (c.fetch_time >= dbm.now() - max_age_s) {
+            net.info(source, "{s}: {s} taken from the phone (fetched {s})", .{ city_name, stepName(), if (max_age_s == cache_max_age_s) "in the last 24 hours" else "with the city's data" });
             _ = data_arena.reset(.free_all);
+            parse_from_cache = true;
             parse(data_arena.allocator().dupe(u8, c.data) catch return fail("out of memory", now_ms));
             return;
         }
@@ -284,10 +291,15 @@ fn collect(now_ms: u32) void {
         net.clear(.build);
         if (body.len == 0) net.reportAnswer(.build, null, body);
         if (body.len > 0) {
-            reportRemark(body);
-            if (phase != .discover) {
-                if (cacheId(data_arena.allocator())) |id| map_db.poiCachePut(id, dbm.now(), body) catch {};
+            // A remark means Overpass stopped midway (a timeout, out of
+            // memory): the answer is partial, so the same request goes to the
+            // next mirror and is tried again, never read or kept.
+            if (poi.hasRemark(body)) {
+                reportRemark(body);
+                return nextMirror(now_ms);
             }
+            // Kept in poiCache once it has been read (afterParse)
+            parse_from_cache = false;
             return parse(body);
         }
     }
@@ -406,6 +418,18 @@ fn parseWork(p: Phase) void {
 
 fn afterParse(now_ms: u32) void {
     if (parse_failed) net.reportAnswer(.build, parse_error, parse_data);
+    // Only an answer that could be read is kept for a day; one that cannot
+    // (a server's error page sent as HTTP 200) is dropped, cached or not, so
+    // the next try asks a server again.
+    var id_buf: [256]u8 = undefined;
+    var id_alloc = std.heap.FixedBufferAllocator.init(&id_buf);
+    if (cacheId(id_alloc.allocator())) |id| {
+        if (parse_failed) {
+            map_db.poiCacheDelete(id) catch {};
+        } else if (!parse_from_cache) {
+            map_db.poiCachePut(id, dbm.now(), parse_data) catch {};
+        }
+    }
     _ = data_arena.reset(.free_all);
     parse_data = "";
     if (parse_failed) return fail(@tagName(phase), now_ms);

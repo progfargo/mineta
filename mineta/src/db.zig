@@ -212,6 +212,10 @@ pub const Db = struct {
         try db.run("delete from apiLog where minute < ?", .{minute - api_log_keep_minutes});
     }
 
+    pub fn apiLogClear(db: *Db) Error!void {
+        try db.run("delete from apiLog", .{});
+    }
+
     pub fn apiLogCount(db: *Db) Error!i64 {
         return db.count("select count(*) from apiLog", .{});
     }
@@ -335,6 +339,10 @@ pub const Db = struct {
         return db.cachePut("roadTile", "tileId", id, t, data);
     }
 
+    pub fn roadDelete(db: *Db, id: []const u8) Error!void {
+        try db.run("delete from roadTile where tileId = ?", .{id});
+    }
+
     pub fn poiCacheGet(db: *Db, a: std.mem.Allocator, id: []const u8) !?Cached {
         return db.cacheGet(a, "poiCache", "cacheId", id);
     }
@@ -343,10 +351,16 @@ pub const Db = struct {
         return db.cachePut("poiCache", "cacheId", id, t, data);
     }
 
-    /// Drops city-build answers older than the cutoff, so the file does not
-    /// grow with every city met.
-    pub fn poiCacheClear(db: *Db, cutoff: i64) Error!void {
-        try db.run("delete from poiCache where fetchTime < ?", .{cutoff});
+    pub fn poiCacheDelete(db: *Db, id: []const u8) Error!void {
+        try db.run("delete from poiCache where cacheId = ?", .{id});
+    }
+
+    /// Drops city-build answers that are out of date, so the file does not
+    /// grow with every city met: the islands (ids starting "island") once
+    /// older than island_cutoff, everything else once older than cutoff.
+    pub fn poiCacheClear(db: *Db, cutoff: i64, island_cutoff: i64) Error!void {
+        try db.run("delete from poiCache where fetchTime < ? and cacheId not like 'island%'", .{cutoff});
+        try db.run("delete from poiCache where fetchTime < ? and cacheId like 'island%'", .{island_cutoff});
     }
 
     // --- Query helpers ----------------------------------------------------------
@@ -541,8 +555,12 @@ test "map.db: road and city-build caches" {
     try testing.expectEqualStrings("{}", r.data);
     try testing.expectEqual(100, r.fetch_time);
     try db.poiCachePut("bar", 10, "x");
-    try db.poiCacheClear(20);
+    try db.poiCachePut("island_1", 10, "y");
+    try db.poiCacheClear(20, 5);
     try testing.expect((try db.poiCacheGet(a, "bar")) == null);
+    try testing.expect((try db.poiCacheGet(a, "island_1")) != null);
+    try db.poiCacheClear(20, 20);
+    try testing.expect((try db.poiCacheGet(a, "island_1")) == null);
     try db.tilePut(3, 1, 2, 50, "png");
     try testing.expect((try db.tileGet(a, 3, 1, 2, 60)) == null);
     try testing.expectEqualStrings("png", (try db.tileGet(a, 3, 1, 2, 40)).?);
