@@ -884,7 +884,7 @@ fn runTest() !void {
         var buf: [32]u8 = undefined;
         ui.apilog.log(.info, "test", try std.fmt.bufPrint(&buf, "Line {d}", .{i}));
     }
-    ui.refresh();
+    // The open log draws new lines by itself.
     settle();
     try expectOnPage("Line 24");
     const total = try db.count("select count(*) from apiLog", .{});

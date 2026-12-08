@@ -8,6 +8,7 @@ const dbm = @import("db");
 const net = @import("../net.zig");
 const kit = @import("kit.zig");
 const ui = @import("../ui.zig");
+const other = @import("other.zig");
 
 pub const per_page = 20;
 pub const empty_text = "Nothing logged yet.";
@@ -15,9 +16,28 @@ pub const empty_text = "Nothing logged yet.";
 /// Page shown, from 0 (the newest).
 var page_no: i64 = 0;
 
-/// Writes a line into the log; net.zig calls it.
+/// Writes a line into the log; net.zig calls it. An open log shows it.
 pub fn log(kind: net.LogKind, source: []const u8, message: []const u8) void {
     ui.db.apiLogAdd(@divFloor(dbm.now(), 60), @tagName(kind), source, message) catch return;
+    if (!redraw_queued) {
+        redraw_queued = true;
+        _ = lv.lv_async_call(onNewLines, null);
+    }
+}
+
+/// Lines written in one go are drawn once.
+var redraw_queued = false;
+
+/// Draws the log again when it is on screen at its newest lines: its first
+/// page, scrolled to the top, no dialog open. Otherwise the reader is left in
+/// peace; the new lines show the next time the log is opened.
+fn onNewLines(_: ?*anyopaque) callconv(.c) void {
+    redraw_queued = false;
+    if (ui.activeTab() != .other or ui.currentPage() != .other or other.section != .api_log) return;
+    if (page_no != 0) return;
+    if (lv.lv_obj_get_scroll_y(kit.page()) > kit.dp(8)) return;
+    if (lv.lv_obj_get_child_count(lv.lv_layer_top()) > 0) return;
+    ui.refresh();
 }
 
 /// "02.12 23:58" on the phone's clock, as the rest of the app reads it.
