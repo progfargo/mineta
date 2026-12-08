@@ -1,6 +1,6 @@
 //! The screens' shell: four tabs - Hotspots (the map, where the app opens),
-//! Favorites (the driver's own points), the FAQ and the API log - and a
-//! page stack per tab.
+//! Favorites (the driver's own points), the FAQ and Other (the API log and
+//! Backup) - and a page stack per tab.
 //! Back empties the stack first, then returns to Hotspots, then leaves the app.
 //! Parts are in ui/kit.zig, pages under ui/.
 
@@ -14,15 +14,17 @@ pub const hotspots = @import("ui/hotspots.zig");
 pub const favorites = @import("ui/favorites.zig");
 pub const faq = @import("ui/faq.zig");
 pub const apilog = @import("ui/apilog.zig");
+pub const backup = @import("ui/backup.zig");
+pub const other = @import("ui/other.zig");
 pub const net = @import("net.zig");
 pub const city = @import("city.zig");
 
-pub const Tab = enum(u32) { hotspots = 0, favorites = 1, faq = 2, api_log = 3 };
-const tab_names = [kit.tab_count][*:0]const u8{ "Hotspots", "Favorites", "FAQ", "API Log" };
+pub const Tab = enum(u32) { hotspots = 0, favorites = 1, faq = 2, other = 3 };
+const tab_names = [kit.tab_count][*:0]const u8{ "Hotspots", "Favorites", "FAQ", "Other" };
 
-pub const Page = enum { hotspots, favorites, faq, api_log, add, ret, rename };
+pub const Page = enum { hotspots, favorites, faq, other, add, ret, rename };
 
-const roots = [kit.tab_count]Page{ .hotspots, .favorites, .faq, .api_log };
+const roots = [kit.tab_count]Page{ .hotspots, .favorites, .faq, .other };
 const max_depth = 4;
 
 const Entry = struct { page: Page, scroll: i32 = 0 };
@@ -158,7 +160,7 @@ fn renderPage(p: Page) void {
         .hotspots => hotspots.render(),
         .favorites => favorites.render(),
         .faq => faq.render(),
-        .api_log => apilog.render(),
+        .other => other.render(),
         .add => hotspots.renderAdd(),
         .ret => hotspots.renderReturn(),
         .rename => favorites.renderRename(),

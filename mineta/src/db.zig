@@ -363,6 +363,15 @@ pub const Db = struct {
         try db.run("delete from poiCache where fetchTime < ? and cacheId like 'island%'", .{island_cutoff});
     }
 
+    // --- Backup --------------------------------------------------------------
+
+    /// Writes a consistent copy of the database to path (VACUUM INTO), in
+    /// place of any file there.
+    pub fn backupTo(db: *Db, path: [:0]const u8) Error!void {
+        _ = c.remove(path.ptr);
+        try db.run("VACUUM INTO ?", .{path});
+    }
+
     // --- Query helpers ----------------------------------------------------------
 
     pub fn run(db: *Db, sql: [:0]const u8, args: anytype) Error!void {
@@ -401,6 +410,45 @@ pub const Db = struct {
         return st.int(0);
     }
 };
+
+/// The file a restored backup waits in until the next start: next to the
+/// database, with this added to its name.
+pub const restore_suffix = ".restore";
+
+/// Before the database is opened: a backup waiting at path ++ restore_suffix
+/// takes the database's place, and the old database's journal files go, so
+/// SQLite does not play them into the restored one. True when it did.
+pub fn takeRestored(path: [:0]const u8) bool {
+    var buf: [1100]u8 = undefined;
+    const from = std.fmt.bufPrintSentinel(&buf, "{s}{s}", .{ path, restore_suffix }, 0) catch return false;
+    var probe: ?*c.FILE = c.fopen(from.ptr, "rb");
+    if (probe == null) return false;
+    _ = c.fclose(probe);
+    probe = null;
+    inline for (.{ "-journal", "-wal", "-shm" }) |ext| {
+        var jbuf: [1100]u8 = undefined;
+        const j = std.fmt.bufPrintSentinel(&jbuf, "{s}{s}", .{ path, ext }, 0) catch return false;
+        _ = c.remove(j.ptr);
+    }
+    return c.rename(from.ptr, path.ptr) == 0;
+}
+
+/// Whether the file at path is a mineta database a backup can be restored
+/// from: SQLite reads it, it is sound, and it has the saved locations and the
+/// cities. Opened read-only; nothing in it changes.
+pub fn isBackup(path: [*:0]const u8) bool {
+    var h: ?*c.sqlite3 = null;
+    defer _ = c.sqlite3_close(h);
+    if (c.sqlite3_open_v2(path, &h, c.SQLITE_OPEN_READONLY, null) != c.SQLITE_OK) return false;
+    var db: Db = .{ .handle = h.? };
+    const tables = db.count("select count(*) from sqlite_master where type = 'table' and name in ('location', 'city')", .{}) catch return false;
+    if (tables != 2) return false;
+    var st = Stmt.prepare(&db, "PRAGMA quick_check") catch return false;
+    defer st.finalize();
+    if (!(st.step() catch return false)) return false;
+    const r = c.sqlite3_column_text(st.handle, 0) orelse return false;
+    return std.mem.eql(u8, std.mem.span(r), "ok");
+}
 
 /// A thin wrapper over sqlite3_stmt.
 const Stmt = struct {
@@ -564,4 +612,19 @@ test "map.db: road and city-build caches" {
     try db.tilePut(3, 1, 2, 50, "png");
     try testing.expect((try db.tileGet(a, 3, 1, 2, 60)) == null);
     try testing.expectEqualStrings("png", (try db.tileGet(a, 3, 1, 2, 40)).?);
+}
+
+test "a backup is a sound copy" {
+    var path_buf: [64]u8 = undefined;
+    const path = try std.fmt.bufPrintSentinel(&path_buf, "/tmp/mineta-backup-test-{d}.db", .{now()}, 0);
+    defer _ = c.remove(path.ptr);
+    var db = try Db.open(":memory:");
+    defer db.close();
+    try db.locationInsert("Moda", 40.98, 29.02);
+    try db.backupTo(path);
+    try testing.expect(isBackup(path.ptr));
+    var copy = try Db.open(path.ptr);
+    defer copy.close();
+    try testing.expectEqual(1, try copy.count("select count(*) from location", .{}));
+    try testing.expect(!isBackup("/tmp/mineta-no-such-file.db"));
 }

@@ -133,3 +133,64 @@ void mineta_android_http_clear(int slot)
     if(mid != NULL) (*env)->CallStaticVoidMethod(env, cls, mid, slot);
     end(env, activity, cls);
 }
+
+/* Saves the file at path where the driver picks (MinetaActivity.fileSave). */
+void mineta_android_file_save(const char * path, const char * name)
+{
+    JNIEnv * env; jobject activity; jclass cls;
+    if(!begin(&env, &activity, &cls)) return;
+    jmethodID mid = (*env)->GetStaticMethodID(env, cls, "fileSave", "(Ljava/lang/String;Ljava/lang/String;)V");
+    if(mid != NULL) {
+        jstring s_path = (*env)->NewStringUTF(env, path);
+        jstring s_name = (*env)->NewStringUTF(env, name);
+        (*env)->CallStaticVoidMethod(env, cls, mid, s_path, s_name);
+        (*env)->DeleteLocalRef(env, s_path);
+        (*env)->DeleteLocalRef(env, s_name);
+    }
+    end(env, activity, cls);
+}
+
+/* Copies a file the driver picks to path (MinetaActivity.fileOpen). */
+void mineta_android_file_open(const char * path)
+{
+    JNIEnv * env; jobject activity; jclass cls;
+    if(!begin(&env, &activity, &cls)) return;
+    jmethodID mid = (*env)->GetStaticMethodID(env, cls, "fileOpen", "(Ljava/lang/String;)V");
+    if(mid != NULL) {
+        jstring s_path = (*env)->NewStringUTF(env, path);
+        (*env)->CallStaticVoidMethod(env, cls, mid, s_path);
+        (*env)->DeleteLocalRef(env, s_path);
+    }
+    end(env, activity, cls);
+}
+
+/* The copy: 0 idle, 1 running, 2 done, 3 failed, 4 cancelled. */
+int mineta_android_file_state(void)
+{
+    JNIEnv * env; jobject activity; jclass cls;
+    if(!begin(&env, &activity, &cls)) return 3;
+    int state = 3;
+    jmethodID mid = (*env)->GetStaticMethodID(env, cls, "fileState", "()I");
+    if(mid != NULL) state = (*env)->CallStaticIntMethod(env, cls, mid);
+    if(!end(env, activity, cls)) state = 3;
+    return state;
+}
+
+void mineta_android_file_clear(void)
+{
+    JNIEnv * env; jobject activity; jclass cls;
+    if(!begin(&env, &activity, &cls)) return;
+    jmethodID mid = (*env)->GetStaticMethodID(env, cls, "fileClear", "()V");
+    if(mid != NULL) (*env)->CallStaticVoidMethod(env, cls, mid);
+    end(env, activity, cls);
+}
+
+/* Starts the app afresh (MinetaActivity.restartApp). */
+void mineta_android_restart(void)
+{
+    JNIEnv * env; jobject activity; jclass cls;
+    if(!begin(&env, &activity, &cls)) return;
+    jmethodID mid = (*env)->GetStaticMethodID(env, cls, "restartApp", "()V");
+    if(mid != NULL) (*env)->CallStaticVoidMethod(env, cls, mid);
+    end(env, activity, cls);
+}

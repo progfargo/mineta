@@ -31,8 +31,8 @@ fn stamp(a: kit.Allocator, minute: i64) [*:0]const u8 {
     return kit.zfmt(a, "{d:0>2}.{d:0>2} {d:0>2}:{d:0>2}", .{ md.day_index + 1, md.month.numeric(), ds.getHoursIntoDay(), ds.getMinutesIntoHour() });
 }
 
-pub fn render() void {
-    const a = kit.beginPage();
+/// The log under the Other tab's buttons (other.zig).
+pub fn renderBody(a: std.mem.Allocator) void {
     const total = ui.db.apiLogCount() catch return kit.dbError();
     if (total == 0) {
         page_no = 0;

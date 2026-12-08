@@ -391,6 +391,9 @@ fn appMain() !void {
         map_path = try std.fmt.bufPrintSentinel(&map_buf, "{s}map.db", .{std.mem.span(pref)}, 0);
         net.init(std.mem.span(pref));
     }
+    // A backup restored on the Backup page takes over now, before anything
+    // has the database open.
+    const restored = !test_mode and dbm.takeRestored(db_path);
     db = try dbm.Db.open(db_path.ptr);
     defer db.close();
     map_db = try dbm.Db.openMap(map_path.ptr);
@@ -402,7 +405,9 @@ fn appMain() !void {
         net.fake = fakeNet;
         ui.map.test_hour = 23;
     }
+    if (!test_mode) ui.backup.setDataDir(std.fs.path.dirname(db_path) orelse ".");
     try ui.init(gpa, &db, &map_db, ui_scale);
+    if (restored) ui.backup.restoredAtStart();
     syncSafeArea();
     defer ui.deinit();
 
@@ -861,10 +866,11 @@ fn runTest() !void {
     try expectOnPage("How does Mineta find the best spots?");
     shot("07_faq");
 
-    // API Log: the failed map tiles are one row a minute with a count; the
-    // city build left its info lines.
-    try tap(ui.tabButton(.api_log));
-    try expectPage(.api_log);
+    // Other opens at the API Log: the failed map tiles are one row a minute
+    // with a count; the city build left its info lines.
+    try tap(ui.tabButton(.other));
+    try expectPage(.other);
+    try check(ui.other.section == .api_log, "Other opens at the API log");
     try check(try db.count("select count(*) from apiLog where kind = 'error' and source = 'map tile' and message = 'tile.openstreetmap.org: java.net.UnknownHostException: fake' and count > 1", .{}) >= 1, "tile failures counted per minute");
     try check(try db.count("select count(*) from apiLog where kind = 'error' and source = 'radar' and message = 'tilecache.rainviewer.com HTTP 404: (empty answer)'", .{}) >= 1, "radar 404 logged");
     try check(try db.count("select count(*) from apiLog where kind = 'info' and message = 'Found Istanbul'", .{}) == 1, "city found logged");
@@ -894,6 +900,13 @@ fn runTest() !void {
     while (last_page < pages) : (last_page += 1) try tapText("Older");
     try expectPrefix("Looking up the city at ");
     shot("08_api_log");
+
+    // Backup: on a computer there is no file picker, so it only explains.
+    try tapText("Backup");
+    try expectOnPage("Backups are made on the phone.");
+    shot("09_backup");
+    try tapText("API Log");
+    try check(ui.other.section == .api_log, "back to the API log");
 
     // Back: from the other tabs to Hotspots, then out.
     try check(ui.back(), "back to hotspots");

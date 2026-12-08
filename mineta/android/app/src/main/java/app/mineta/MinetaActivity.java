@@ -15,6 +15,7 @@ import android.os.SystemClock;
 import android.provider.Browser;
 
 import java.io.BufferedOutputStream;
+import java.io.FileInputStream;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
@@ -164,6 +165,144 @@ public class MinetaActivity extends SDLActivity {
             }
         }
         return data;
+    }
+
+    // --- Backup files --------------------------------------------------------
+    // The system's file picker (no storage permission is needed): a backup is
+    // saved to, or a backup opened from, wherever the driver picks - Downloads,
+    // a cloud drive - so it outlives the app. The copy runs on its own thread;
+    // the C side polls fileState.
+
+    private static final int REQUEST_SAVE = 7302;
+    private static final int REQUEST_OPEN = 7303;
+
+    private static final int FILE_IDLE = 0;
+    private static final int FILE_PENDING = 1;
+    private static final int FILE_OK = 2;
+    private static final int FILE_FAILED = 3;
+    private static final int FILE_CANCELLED = 4;
+
+    private static volatile int fileState = FILE_IDLE;
+    /** Saving: the file to copy out. Opening: where the picked file goes. */
+    private static String filePath = "";
+
+    public static int fileState() {
+        return fileState;
+    }
+
+    public static void fileClear() {
+        fileState = FILE_IDLE;
+    }
+
+    /** Asks where to save the file at path, offering name, and copies it there. */
+    public static void fileSave(final String path, final String name) {
+        filePath = path;
+        fileState = FILE_PENDING;
+        final Activity a = (Activity) getContext();
+        a.runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+                    i.addCategory(Intent.CATEGORY_OPENABLE);
+                    i.setType("application/octet-stream");
+                    i.putExtra(Intent.EXTRA_TITLE, name);
+                    a.startActivityForResult(i, REQUEST_SAVE);
+                } catch (Exception ex) {
+                    fileFailed(ex);
+                }
+            }
+        });
+    }
+
+    /** Asks for a file and copies it to path. */
+    public static void fileOpen(final String path) {
+        filePath = path;
+        fileState = FILE_PENDING;
+        final Activity a = (Activity) getContext();
+        a.runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                    i.addCategory(Intent.CATEGORY_OPENABLE);
+                    i.setType("*/*");
+                    a.startActivityForResult(i, REQUEST_OPEN);
+                } catch (Exception ex) {
+                    fileFailed(ex);
+                }
+            }
+        });
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        if (requestCode != REQUEST_SAVE && requestCode != REQUEST_OPEN) {
+            super.onActivityResult(requestCode, resultCode, data);
+            return;
+        }
+        if (resultCode != Activity.RESULT_OK || data == null || data.getData() == null) {
+            fileState = FILE_CANCELLED;
+            return;
+        }
+        final Uri uri = data.getData();
+        final boolean save = requestCode == REQUEST_SAVE;
+        final android.content.ContentResolver r = getContentResolver();
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    if (save) {
+                        try (InputStream in = new FileInputStream(filePath);
+                             OutputStream out = r.openOutputStream(uri, "wt")) {
+                            copy(in, out);
+                        }
+                    } else {
+                        File tmp = new File(filePath + ".part");
+                        try (InputStream in = r.openInputStream(uri);
+                             OutputStream out = new BufferedOutputStream(new FileOutputStream(tmp))) {
+                            copy(in, out);
+                        }
+                        if (!tmp.renameTo(new File(filePath))) throw new java.io.IOException("rename");
+                    }
+                    fileState = FILE_OK;
+                } catch (Exception ex) {
+                    fileFailed(ex);
+                }
+            }
+        }).start();
+    }
+
+    private static void copy(InputStream in, OutputStream out) throws java.io.IOException {
+        if (in == null || out == null) throw new java.io.IOException("the file cannot be opened");
+        byte[] buf = new byte[65536];
+        int n;
+        while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+    }
+
+    /** The exception as Java gives it, next to the file, for the message. */
+    private static void fileFailed(Exception ex) {
+        try (OutputStream out = new FileOutputStream(filePath + ".err")) {
+            out.write(ex.toString().getBytes("UTF-8"));
+        } catch (Exception ignored) {
+        }
+        fileState = FILE_FAILED;
+    }
+
+    /** Starts the app afresh, so a restored database is opened from the start. */
+    public static void restartApp() {
+        final Activity a = (Activity) getContext();
+        a.runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                Intent i = a.getPackageManager().getLaunchIntentForPackage(a.getPackageName());
+                if (i != null) {
+                    i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+                    a.startActivity(i);
+                }
+                Runtime.getRuntime().exit(0);
+            }
+        });
     }
 
     // --- Position ------------------------------------------------------------
