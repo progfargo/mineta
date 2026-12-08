@@ -34,7 +34,7 @@ const request_gap_ms = 10_000;
 const max_attempts = 3;
 const retry_backoff_ms = 60_000;
 /// After a build or a lookup failed, nothing is tried for this long.
-const failure_pause_ms = 10 * 60_000;
+const failure_pause_ms = 60_000;
 
 const Phase = enum { idle, discover, islands, links, category, finish, buildings };
 
@@ -240,7 +240,7 @@ fn fail(what: []const u8, now_ms: u32) void {
     const who = if (city_name.len > 0) city_name else "City lookup";
     // The app's own state, not something an API said: an info line. The
     // error that caused it is logged above it as the server gave it.
-    net.log(.info, source, std.fmt.bufPrint(&buf, "{s}: stopped at {s}; next try in 10 minutes", .{ who, what }) catch what);
+    net.log(.info, source, std.fmt.bufPrint(&buf, "{s}: stopped at {s}; next try in a minute", .{ who, what }) catch what);
     failed_at_ms = now_ms;
     phase = .idle;
     in_flight = false;
