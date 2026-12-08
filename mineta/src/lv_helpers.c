@@ -3,6 +3,7 @@
 #include "lvgl.h"
 #include "src/misc/cache/instance/lv_image_cache.h"
 #include "src/misc/lv_text_private.h"
+#include "src/misc/lv_area_private.h"
 
 /* Fallback font for glyphs the TTF lacks (LV_SYMBOL_* icons). */
 void mineta_font_set_fallback(lv_font_t * font, const lv_font_t * fallback)
@@ -85,17 +86,27 @@ void mineta_draw_tile(lv_layer_t * layer, const lv_image_dsc_t * d, int x, int y
     lv_draw_image_dsc_t dsc;
     lv_draw_image_dsc_init(&dsc);
     dsc.src = d;
-    /* The area is the image's own size; the scale applies from the corner and
-       rounds up so no gap opens between tiles. No smoothing while a finger moves. */
-    if(w != d->header.w || h != d->header.h) {
-        dsc.scale_x = (w * 256 + d->header.w - 1) / d->header.w;
-        dsc.scale_y = (h * 256 + d->header.h - 1) / d->header.h;
-        dsc.pivot.x = 0;
-        dsc.pivot.y = 0;
-        dsc.antialias = smooth;
-    }
+    /* The area is the image's own size; the scale applies from the corner. No
+       smoothing while a finger moves. */
     lv_area_t a = {x, y, x + d->header.w - 1, y + d->header.h - 1};
-    lv_draw_image(layer, &dsc, &a);
+    if(w == d->header.w && h == d->header.h) {
+        lv_draw_image(layer, &dsc, &a);
+        return;
+    }
+    /* LVGL sizes a scaled image's area from the left edge of its last pixel
+       ((w - 1) * scale), so at 3x the last two or three columns and rows are
+       never drawn and a light line shows between tiles. So the scale is raised
+       until that area reaches w x h, and the image is cut back to w x h. */
+    int32_t hw = d->header.w, hh = d->header.h;
+    dsc.scale_x = hw > 1 ? (256 * (w - 1)) / (hw - 1) + 1 : (w * 256 + hw - 1) / hw;
+    dsc.scale_y = hh > 1 ? (256 * (h - 1)) / (hh - 1) + 1 : (h * 256 + hh - 1) / hh;
+    dsc.pivot.x = 0;
+    dsc.pivot.y = 0;
+    dsc.antialias = smooth;
+    lv_area_t keep = {x, y, x + w - 1, y + h - 1};
+    lv_area_t old_clip = layer->_clip_area;
+    if(lv_area_intersect(&layer->_clip_area, &old_clip, &keep)) lv_draw_image(layer, &dsc, &a);
+    layer->_clip_area = old_clip;
 }
 
 void mineta_draw_box(lv_layer_t * layer, int x, int y, int w, int h, uint32_t color)
